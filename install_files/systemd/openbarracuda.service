@@ -1,0 +1,16 @@
+# openbarracuda headset daemon
+# Install to: ~/.config/systemd/user/openbarracuda.service
+# Enable with: systemctl --user enable --now openbarracuda.service
+
+[Unit]
+Description=OpenBarracuda Razer Headset Daemon
+After=dbus.service
+
+[Service]
+Type=simple
+ExecStart=openbarracuda daemon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

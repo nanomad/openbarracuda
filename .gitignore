@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+
+# Logs
+*.log
+
+# Claude
+.claude/
+
+# Arch packaging artifacts
+pkg/
+src/
+*.pkg.tar.zst

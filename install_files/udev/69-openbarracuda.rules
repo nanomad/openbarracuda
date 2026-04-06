@@ -1,0 +1,6 @@
+# Razer Barracuda 2.4 dongle — grant hidraw access to logged-in user
+# Install to: /etc/udev/rules.d/69-openbarracuda.rules
+
+# TAG+="uaccess" grants access to the active seat user via systemd-logind.
+# No group membership required — works on Arch, Fedora, Ubuntu, etc.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0584", TAG+="uaccess"
