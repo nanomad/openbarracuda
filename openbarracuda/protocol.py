@@ -48,6 +48,8 @@ MAX_RETRY_OUT = 20  # max write retries
 CMD_REMOTE_MODE = 0xE1  # "Set Remote Mode" — must send before queries
 CMD_SERIAL = 0x00  # "Get Serial Number"
 CMD_EDITION = 0x01  # "Get Edition ID"
+CMD_SPEAKER_EQ_BANDS = 0x15  # "Get Speaker EQ Bands" — multi-byte, 10 bands (5=0dB center). Always flat — firmware doesn't process speaker EQ (THX does)
+CMD_MIC_EQ_BANDS = 0x17  # "Get Mic EQ Bands" — multi-byte, 10 bands (5=0dB center)
 CMD_SIDETONE_VOL = 0x19  # "Get Sidetone Volume" — raw 0-15 (maps to 0-100%)
 CMD_EQ_PRESET = 0x1E  # "Get Speaker Preset EQ Status"
 CMD_CONNECTION = 0x20  # "Get wireless Connection Status"
@@ -105,9 +107,14 @@ def build_write_cmd(class_id: int, reg_id: int, *args: int) -> bytes:
     The class_id determines read vs write (0x03=read, 0x04=write).
     Extra args are placed starting at byte[11].
 
-    From Synapse logs:
-      SET EQ:      02 80 09 00 00 50 41 08 00 04 9E 00 01
-      SET AutoOff: 02 80 09 00 00 50 41 08 00 04 AC 00 01
+    All write commands use args (0, 1, <value>) at bytes [11..13].
+
+    From Synapse raw packets:
+      SET EQ:         ... 04 9E 00 01 00   (args: 0, 1, 0)
+      SET AutoOff 60: ... 04 AC 00 01 3C   (args: 0, 1, 60)
+      SET AutoOff 15: ... 04 AC 00 01 0F   (args: 0, 1, 15)
+      SET Sidetone:   ... 04 98 00 01 01   (args: 0, 1, 1=on)
+      SET SidetoneVol:... 04 99 00 01 07   (args: 0, 1, 7)
     """
     buf = bytearray(PACKET_SIZE)
     buf[0] = 0x02
