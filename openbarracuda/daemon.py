@@ -59,9 +59,7 @@ class Daemon:
         # Try to find the card now; if not yet available, the event
         # watcher will pick it up once PipeWire enumerates it.
         if self.audio.find_card():
-            self._was_hidden = self.audio.is_profile_off()
-            if self._was_hidden:
-                log.info("Audio sink is currently hidden (profile off)")
+            self._ensure_sink_hidden()
 
         self.audio.start_watching(
             on_card_added=self._on_audio_card_added,
@@ -122,13 +120,17 @@ class Daemon:
     # -- Callbacks from AudioManager event watcher --
 
     def _on_audio_card_added(self) -> None:
-        self._was_hidden = self.audio.is_profile_off()
-        if self._was_hidden:
-            log.info("Audio card appeared with profile off")
-        # If headset is already connected, show the sink immediately.
-        if self.headset.state.connected and self._was_hidden:
+        if self.headset.state.connected:
             self.audio.show_sink()
             self._was_hidden = False
+        else:
+            self._ensure_sink_hidden()
+
+    def _ensure_sink_hidden(self) -> None:
+        """Hide the audio sink if it's not already off."""
+        if not self.audio.is_profile_off():
+            self.audio.hide_sink()
+        self._was_hidden = True
 
     def _on_audio_card_removed(self) -> None:
         self._was_hidden = True
