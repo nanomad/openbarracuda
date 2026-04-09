@@ -4,7 +4,7 @@
 
 [Unit]
 Description=OpenBarracuda Razer Headset Daemon
-After=dbus.service
+After=dbus.service pipewire-pulse.socket pulseaudio.socket
 
 [Service]
 Type=simple

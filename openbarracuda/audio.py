@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from collections.abc import Callable
 
 import pulsectl
 
@@ -26,6 +28,9 @@ class AudioManager:
         self.pulse = pulsectl.Pulse("openbarracuda")
         self.card_index: int | None = None
         self.card_name: str | None = None
+        self._event_task: asyncio.Task | None = None
+        self._on_card_added: Callable[[], None] | None = None
+        self._on_card_removed: Callable[[], None] | None = None
 
     def _find_card_obj(self) -> pulsectl.PulseCardInfo | None:
         """Find the card object by index. Returns None if card is gone."""
@@ -50,8 +55,55 @@ class AudioManager:
                     return True
         except pulsectl.PulseError as e:
             log.warning("PulseAudio error while finding card: %s", e)
-        log.warning("Razer Barracuda audio card not found")
         return False
+
+    def start_watching(
+        self,
+        on_card_added: Callable[[], None],
+        on_card_removed: Callable[[], None],
+    ) -> None:
+        """Start watching for card add/remove events in a background task."""
+        self._on_card_added = on_card_added
+        self._on_card_removed = on_card_removed
+        self._event_task = asyncio.get_event_loop().create_task(self._watch_events())
+
+    async def _watch_events(self) -> None:
+        """Listen for PulseAudio card events and react."""
+        try:
+            # Dedicated connection — event_listen() blocks the connection.
+            pulse_events = pulsectl.Pulse("openbarracuda-events")
+        except pulsectl.PulseError as e:
+            log.warning("Cannot connect to PulseAudio for events: %s", e)
+            return
+
+        def _handle_event(ev: pulsectl.PulseEventInfo) -> None:
+            if ev.facility != "card":
+                raise pulsectl.PulseLoopStop()
+            if ev.t == "new":
+                if self.find_card() and self._on_card_added:
+                    self._on_card_added()
+            elif ev.t == "remove":
+                if self.card_index is not None:
+                    # Check if our card is still there
+                    if self._find_card_obj() is None:
+                        log.info("Audio card removed")
+                        self.card_index = None
+                        self.card_name = None
+                        if self._on_card_removed:
+                            self._on_card_removed()
+            raise pulsectl.PulseLoopStop()
+
+        try:
+            pulse_events.event_mask_set("card")
+            pulse_events.event_callback_set(_handle_event)
+            while True:
+                await asyncio.to_thread(pulse_events.event_listen)
+        except pulsectl.PulseDisconnected:
+            log.info("PulseAudio event connection lost")
+        except asyncio.CancelledError:
+            pass
+        finally:
+            pulse_events.close()
 
     def is_profile_off(self) -> bool:
         """Check if the card profile is currently 'off'."""
@@ -92,4 +144,6 @@ class AudioManager:
             return False
 
     def close(self) -> None:
+        if self._event_task is not None:
+            self._event_task.cancel()
         self.pulse.close()

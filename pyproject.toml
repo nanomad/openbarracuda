@@ -1,6 +1,6 @@
 [project]
 name = "openbarracuda"
-version = "0.1.0"
+version = "0.2.0"
 description = "Razer Barracuda headset manager for Linux"
 readme = "README.md"
 requires-python = ">=3.12"

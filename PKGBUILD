@@ -1,6 +1,6 @@
 # Maintainer: nanomad
 pkgname=openbarracuda
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Razer Barracuda headset daemon for Linux — battery, connection, PipeWire integration"
 arch=('any')
@@ -31,7 +31,7 @@ package() {
     cd "$startdir"
 
     # Python package
-    python -m installer --destdir="$pkgdir" dist/*.whl
+    python -m installer --destdir="$pkgdir" dist/"$pkgname-$pkgver"-*.whl
 
     # udev rule
     install -Dm644 install_files/udev/69-openbarracuda.rules \

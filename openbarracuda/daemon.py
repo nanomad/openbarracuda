@@ -56,12 +56,17 @@ class Daemon:
         bus = await setup_dbus(self.dbus)
         log.info("DBus service registered")
 
+        # Try to find the card now; if not yet available, the event
+        # watcher will pick it up once PipeWire enumerates it.
         if self.audio.find_card():
             self._was_hidden = self.audio.is_profile_off()
             if self._was_hidden:
                 log.info("Audio sink is currently hidden (profile off)")
-        else:
-            log.warning("Audio card not found — sink management disabled")
+
+        self.audio.start_watching(
+            on_card_added=self._on_audio_card_added,
+            on_card_removed=self._on_audio_card_removed,
+        )
 
         try:
             await self._poll_loop()
@@ -113,6 +118,20 @@ class Daemon:
                     _notify(DEVICE_NAME, msg, NOTIFY_ICON_CONNECTED)
 
             await asyncio.sleep(POLL_INTERVAL)
+
+    # -- Callbacks from AudioManager event watcher --
+
+    def _on_audio_card_added(self) -> None:
+        self._was_hidden = self.audio.is_profile_off()
+        if self._was_hidden:
+            log.info("Audio card appeared with profile off")
+        # If headset is already connected, show the sink immediately.
+        if self.headset.state.connected and self._was_hidden:
+            self.audio.show_sink()
+            self._was_hidden = False
+
+    def _on_audio_card_removed(self) -> None:
+        self._was_hidden = True
 
     # -- Callbacks from Headset state machine --
 
