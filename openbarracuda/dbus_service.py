@@ -30,7 +30,7 @@ class DeviceMiscInterface(ServiceInterface):
         self._device_name = "Razer Barracuda 2.4"
         self._serial = ""
         self._dongle_firmware = ""
-        self._driver_version = "0.2.0"
+        self._driver_version = "0.2.1"
 
     @method()
     def getDeviceType(self) -> "s":
