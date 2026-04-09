@@ -76,28 +76,33 @@ class AudioManager:
             log.warning("Cannot connect to PulseAudio for events: %s", e)
             return
 
+        last_event: list[pulsectl.PulseEventInfo | None] = [None]
+
         def _handle_event(ev: pulsectl.PulseEventInfo) -> None:
-            if ev.facility != "card":
-                raise pulsectl.PulseLoopStop()
-            if ev.t == "new":
-                if self.find_card() and self._on_card_added:
-                    self._on_card_added()
-            elif ev.t == "remove":
-                if self.card_index is not None:
-                    # Check if our card is still there
-                    if self._find_card_obj() is None:
-                        log.info("Audio card removed")
-                        self.card_index = None
-                        self.card_name = None
-                        if self._on_card_removed:
-                            self._on_card_removed()
+            if ev.facility == "card":
+                last_event[0] = ev
             raise pulsectl.PulseLoopStop()
 
         try:
             pulse_events.event_mask_set("card")
             pulse_events.event_callback_set(_handle_event)
             while True:
+                last_event[0] = None
                 await asyncio.to_thread(pulse_events.event_listen)
+                ev = last_event[0]
+                if ev is None:
+                    continue
+                # Back on the asyncio thread — safe to use self.pulse.
+                if ev.t == "new":
+                    if self.find_card() and self._on_card_added:
+                        self._on_card_added()
+                elif ev.t == "remove" and self.card_index is not None:
+                    if self._find_card_obj() is None:
+                        log.info("Audio card removed")
+                        self.card_index = None
+                        self.card_name = None
+                        if self._on_card_removed:
+                            self._on_card_removed()
         except pulsectl.PulseDisconnected:
             log.info("PulseAudio event connection lost")
         except asyncio.CancelledError:
