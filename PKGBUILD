@@ -1,6 +1,6 @@
 # Maintainer: nanomad
 pkgname=openbarracuda
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="Razer Barracuda headset daemon for Linux — battery, connection, PipeWire integration"
 arch=('any')
@@ -42,6 +42,8 @@ package() {
         "$pkgdir/etc/wireplumber/wireplumber.conf.d/50-openbarracuda.conf"
     install -Dm644 install_files/wireplumber/razer-barracuda.conf \
         "$pkgdir/usr/share/alsa-card-profile/mixer/profile-sets/razer-barracuda.conf"
+    install -Dm644 install_files/wireplumber/razer-barracuda-output.conf \
+        "$pkgdir/usr/share/alsa-card-profile/mixer/paths/razer-barracuda-output.conf"
 
     # systemd user service
     install -Dm644 install_files/systemd/openbarracuda.service \
