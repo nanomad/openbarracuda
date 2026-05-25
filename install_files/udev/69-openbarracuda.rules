@@ -4,3 +4,4 @@
 # TAG+="uaccess" grants access to the active seat user via systemd-logind.
 # No group membership required — works on Arch, Fedora, Ubuntu, etc.
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0584", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0550", TAG+="uaccess"

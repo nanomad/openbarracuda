@@ -15,6 +15,7 @@ Userspace daemon for the **Razer Barracuda 2.4** wireless headset on Linux. No k
 | Device | VID:PID | Status |
 |--------|---------|--------|
 | Razer Barracuda 2.4 (dongle) | `1532:0584` | Supported |
+| Razer Barracuda X 2.4 (dongle) | `1532:0550` | Supported |
 
 ## Installation
 

@@ -13,6 +13,10 @@ rule = {
       { "device.vendor.id", "equals", "0x1532" },
       { "device.product.id", "equals", "0x0584" },
     },
+    {
+      { "device.vendor.id", "equals", "0x1532" },
+      { "device.product.id", "equals", "0x0550" },
+    },
   },
   apply_properties = {
     ["device.form-factor"] = "headset",

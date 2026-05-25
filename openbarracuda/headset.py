@@ -109,20 +109,25 @@ class Headset:
     def close(self) -> None:
         self.hid.close()
 
+    def handle_failure(self) -> None:
+        """Increment consecutive failures and disconnect if threshold reached."""
+        self._consecutive_failures += 1
+        if self._consecutive_failures >= DISCONNECT_THRESHOLD:
+            self._set_disconnected()
+
     def poll_connection(self) -> bool:
         """Poll connection status. Returns True if headset responded."""
         try:
             conn = self.hid.get_connection_status()
-        except OSError:
+        except OSError as e:
+            log.warning("OSError during poll_connection: %s", e)
             self.hid.close()
-            self._set_disconnected()
+            self.handle_failure()
             return False
 
         if conn is None:
-            self._consecutive_failures += 1
-            if self._consecutive_failures >= DISCONNECT_THRESHOLD:
-                self._set_disconnected()
-            else:
+            self.handle_failure()
+            if self._consecutive_failures < DISCONNECT_THRESHOLD:
                 log.debug(
                     "No response (%d/%d)",
                     self._consecutive_failures,

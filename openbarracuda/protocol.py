@@ -34,7 +34,7 @@ RESPONSE_MARKER_SHORT = bytes([0x00, 0x04, 0x00])  # single-byte value responses
 
 # USB identifiers
 USB_VID = 0x1532
-USB_PID = 0x0584
+USB_PIDS = [0x0584, 0x0550]
 
 # Timing — matches Synapse AudioMxicMabelT1_ecr constructor
 SLEEP_BETWEEN_OUT = 0.005  # 5ms between writes
@@ -309,9 +309,11 @@ def find_hidraw_device() -> str | None:
                 content = f.read()
             # HID_ID format: 0003:00001532:00000584
             vid_str = f"{USB_VID:08X}".upper()
-            pid_str = f"{USB_PID:08X}".upper()
-            if vid_str in content.upper() and pid_str in content.upper():
-                return f"/dev/{entry}"
+            if vid_str in content.upper():
+                for pid in USB_PIDS:
+                    pid_str = f"{pid:08X}".upper()
+                    if pid_str in content.upper():
+                        return f"/dev/{entry}"
         except OSError:
             continue
     return None

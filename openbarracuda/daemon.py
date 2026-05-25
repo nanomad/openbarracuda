@@ -58,8 +58,7 @@ class Daemon:
 
         # Try to find the card now; if not yet available, the event
         # watcher will pick it up once PipeWire enumerates it.
-        if self.audio.find_card():
-            self._ensure_sink_hidden()
+        self.audio.find_card()
 
         self.audio.start_watching(
             on_card_added=self._on_audio_card_added,
@@ -80,7 +79,7 @@ class Daemon:
         while self._running:
             if not self.headset.is_open:
                 if not await asyncio.to_thread(self.headset.open):
-                    self._on_disconnect()
+                    self.headset.handle_failure()
                     await asyncio.sleep(RECONNECT_INTERVAL)
                     continue
                 first_poll = True
@@ -114,6 +113,10 @@ class Daemon:
                     battery = self.headset.state.battery
                     msg = f"Battery: {battery}%" if battery >= 0 else "Connected"
                     _notify(DEVICE_NAME, msg, NOTIFY_ICON_CONNECTED)
+            else:
+                if first_poll:
+                    first_poll = False
+                    self._on_disconnect()
 
             await asyncio.sleep(POLL_INTERVAL)
 
